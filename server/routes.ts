@@ -9,7 +9,13 @@ import {
   type ParquetFile,
 } from "@shared/schema";
 import parquet from "@dsnp/parquetjs";
+import { exec } from "child_process";
+import { promisify } from "util";
+import * as fs from "fs/promises";
+import * as path from "path";
+import * as os from "os";
 
+const execAsync = promisify(exec);
 const HF_API_BASE = "https://huggingface.co/api";
 const HF_ORG = "mlfoundations-dev";
 
@@ -109,6 +115,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/parquet/rows", async (req, res) => {
+    let tempFile: string | null = null;
+    
     try {
       const validatedBody = fetchRowsRequestSchema.parse(req.body);
       const { url, rowCount } = validatedBody;
@@ -124,6 +132,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const arrayBuffer = await response.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
 
+      // Save to temporary file
+      const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'parquet-'));
+      tempFile = path.join(tempDir, 'data.parquet');
+      await fs.writeFile(tempFile, buffer);
+
+      // Try Python converter first (for sandbox tasks)
+      try {
+        const { stdout } = await execAsync(
+          `python3 server/parquet_converter.py "${tempFile}" ${rowCount}`
+        );
+        const result = JSON.parse(stdout);
+        
+        if (result.error) {
+          throw new Error(result.error);
+        }
+
+        // If it's sandbox tasks format
+        if (result.type === 'sandbox_tasks') {
+          return res.json({
+            type: 'sandbox_tasks',
+            tasks: result.tasks,
+            totalTasks: result.total_tasks,
+          });
+        }
+        
+        // If it's regular tabular data from Python
+        if (result.type === 'tabular') {
+          return res.json({
+            type: 'tabular',
+            rows: result.rows,
+            columns: result.columns,
+            totalFetched: result.rows.length,
+          });
+        }
+      } catch (pythonError) {
+        console.log("Python converter failed, falling back to standard parquet reader:", pythonError);
+      }
+
+      // Fallback to standard parquet reader
       const reader = await parquet.ParquetReader.openBuffer(buffer);
       const cursor = reader.getCursor();
       
@@ -141,6 +188,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
 
       res.json({
+        type: 'tabular',
         rows,
         columns,
         totalFetched: rows.length,
@@ -151,6 +199,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         error: "Failed to parse parquet file",
         message: error instanceof Error ? error.message : "Unknown error"
       });
+    } finally {
+      // Cleanup temp file
+      if (tempFile) {
+        try {
+          await fs.rm(path.dirname(tempFile), { recursive: true, force: true });
+        } catch (cleanupError) {
+          console.error("Failed to cleanup temp file:", cleanupError);
+        }
+      }
     }
   });
 
