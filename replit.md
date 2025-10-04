@@ -2,7 +2,7 @@
 
 ## Overview
 
-A web-based data exploration tool for viewing and analyzing Parquet datasets from HuggingFace's mlfoundations-dev organization. The application provides an intuitive interface to browse datasets, explore their structure, and visualize tabular data with support for Apache Arrow/Parquet format processing.
+A web-based data exploration tool for viewing and analyzing Parquet datasets from HuggingFace's mlfoundations-dev organization. The application provides an intuitive interface to browse datasets, explore their structure, and visualize both tabular data and sandbox task archives. Features include automatic detection of parquet format types, extraction of compressed task archives, and collapsible file viewers for exploring task contents.
 
 ## User Preferences
 
@@ -31,12 +31,14 @@ Preferred communication style: Simple, everyday language.
 - Simple route structure (Home page as primary view)
 
 **Key UI Components**:
-- DataTable: Tabular data display with Apache Arrow support
+- DataTable: Supports both tabular data and sandbox tasks display
+  - Tabular mode: Standard table with columns and rows
+  - Sandbox tasks mode: Collapsible task cards with file viewers
 - DatasetCard: Dataset listing with metadata (downloads, last modified)
-- FileViewer: File content display with syntax highlighting hints
-- TaskDetails: Multi-tab view for task metadata and files
+- FileViewer: Embedded file content display within task cards
+- TaskCard: Collapsible card showing task path and extracted files
 - SearchInput: Dataset filtering interface
-- RowCountSelector: Configurable data pagination
+- RowCountSelector: Configurable data pagination (5, 10, 25, 50, 100)
 
 ### Backend Architecture
 
@@ -46,12 +48,16 @@ Preferred communication style: Simple, everyday language.
 - RESTful endpoints under `/api` prefix
 - Dataset listing: `GET /api/datasets`
 - Parquet file discovery: `GET /api/datasets/:datasetId/parquet`
-- Row fetching from Parquet files (implementation in progress)
+- Row fetching from Parquet files: `POST /api/parquet/rows`
+  - Supports both tabular data and sandbox task archives
+  - Returns type-aware response: `'tabular'` or `'sandbox_tasks'`
 
 **Data Processing**:
 - Apache Arrow library for efficient Parquet file parsing
+- Python-based sandbox task converter for tar.gz archives
+- Automatic detection of parquet format (tabular vs. sandbox tasks)
 - Direct integration with HuggingFace API for dataset metadata
-- Binary data handling for Parquet format
+- Binary data handling with security limits (max file size: 10MB, max files per task: 100)
 
 **Development Setup**:
 - Vite dev server with HMR in development
@@ -72,7 +78,10 @@ Preferred communication style: Simple, everyday language.
 
 **Data Format**:
 - Apache Parquet as primary data format
-- Support for binary task archives (tar.gz)
+- Support for sandbox task archives (tar.gz in task_binary column)
+  - Automatic extraction of task files from compressed archives
+  - Text file content displayed inline with syntax highlighting
+  - Binary files noted with size information
 - JSON for API responses
 
 ### Authentication & Authorization
@@ -103,6 +112,7 @@ Preferred communication style: Simple, everyday language.
 **Data Processing**:
 - `apache-arrow@^21.0.0`: Parquet file parsing and columnar data handling
 - `parquetjs`: Parquet reader utilities (type declarations only)
+- `pyarrow`: Python library for advanced parquet processing and tar extraction
 
 **UI Framework**:
 - `@radix-ui/*`: Headless UI component primitives (20+ components)
@@ -129,8 +139,32 @@ Preferred communication style: Simple, everyday language.
 - Schema migrations in `./migrations` directory
 - Drizzle Kit for schema management and migrations
 
+### Python Environment
+
+**Python 3.11** with pyarrow:
+- `server/parquet_converter.py`: Sandbox task extraction script
+- Converts parquet files with `task_binary` column to structured JSON
+- Extracts and parses tar.gz archives containing task files
+- Security features: file size limits, file count limits, path sanitization
+
 ### Font Resources
 
 **Google Fonts CDN**:
 - Inter: Primary UI font (weights 400-700)
 - JetBrains Mono: Monospace font for code/data display
+
+## Recent Changes (October 4, 2025)
+
+### Sandbox Tasks Support
+- Implemented Python-based parquet converter for sandbox task archives
+- Added automatic detection of parquet format (tabular vs. sandbox tasks)
+- Created collapsible task card UI with embedded file viewers
+- Enhanced DataTable component to support both data types
+- Added security limits for tar extraction (10MB per file, 100 files per task)
+- Improved error handling and logging for parquet conversion pipeline
+
+### Static Dataset List
+- All 5,273 datasets loaded from static list (shared/datasets.ts)
+- Ordered by lastModified date (descending) matching HuggingFace
+- Homepage loads instantly with no API calls
+- Parquet files fetched on-demand when viewing datasets
