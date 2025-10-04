@@ -13,15 +13,25 @@ import parquet from "@dsnp/parquetjs";
 const HF_API_BASE = "https://huggingface.co/api";
 const HF_ORG = "mlfoundations-dev";
 
+function getHuggingFaceHeaders(): HeadersInit {
+  const headers: HeadersInit = {
+    'User-Agent': 'ML-Foundations-Dataset-Viewer/1.0',
+  };
+  
+  if (process.env.HUGGINGFACE_TOKEN) {
+    headers['Authorization'] = `Bearer ${process.env.HUGGINGFACE_TOKEN}`;
+  }
+  
+  return headers;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/datasets", async (req, res) => {
     try {
       const response = await fetch(
         `${HF_API_BASE}/datasets?author=${HF_ORG}&limit=100&full=true`,
         {
-          headers: {
-            'User-Agent': 'ML-Foundations-Dataset-Viewer/1.0',
-          },
+          headers: getHuggingFaceHeaders(),
         }
       );
 
@@ -58,9 +68,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const response = await fetch(
         `${HF_API_BASE}/datasets/${datasetPath}/parquet`,
         {
-          headers: {
-            'User-Agent': 'ML-Foundations-Dataset-Viewer/1.0',
-          },
+          headers: getHuggingFaceHeaders(),
         }
       );
 
@@ -106,9 +114,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { url, rowCount } = validatedBody;
 
       const response = await fetch(url, {
-        headers: {
-          'User-Agent': 'ML-Foundations-Dataset-Viewer/1.0',
-        },
+        headers: getHuggingFaceHeaders(),
       });
       if (!response.ok) {
         console.error(`Failed to fetch parquet file: ${response.status} ${response.statusText}`);
