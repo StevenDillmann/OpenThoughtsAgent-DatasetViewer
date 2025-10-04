@@ -256,6 +256,303 @@ CMD ["python", "app.py"]`,
       },
     ],
   },
+  {
+    path: "tasks/implement_oauth_flow",
+    task_binary: "[compressed_tar_bytes]",
+    difficulty: "medium",
+    language: "javascript",
+    created_at: "2025-01-20T09:15:33Z",
+    files: [
+      {
+        filename: "instruction.md",
+        content: `# Task: Implement OAuth 2.0 Flow
+
+## Requirements
+Implement OAuth 2.0 authentication with Google and GitHub providers.
+
+## Implementation Details
+- Authorization code flow
+- Token refresh mechanism
+- Secure storage of credentials
+- Profile data retrieval`,
+        language: "markdown",
+      },
+      {
+        filename: "Dockerfile",
+        content: `FROM node:18-alpine
+WORKDIR /app
+COPY . .
+RUN npm install
+EXPOSE 4000
+CMD ["npm", "start"]`,
+        language: "dockerfile",
+      },
+    ],
+  },
+  {
+    path: "tasks/build_rest_api",
+    task_binary: "[compressed_tar_bytes]",
+    difficulty: "easy",
+    language: "python",
+    created_at: "2025-01-21T13:22:18Z",
+    files: [
+      {
+        filename: "instruction.md",
+        content: `# Task: Build REST API
+
+## Objective
+Create a RESTful API for a blog platform with CRUD operations.
+
+## Endpoints Required
+- GET /posts - List all posts
+- POST /posts - Create new post
+- PUT /posts/:id - Update post
+- DELETE /posts/:id - Delete post`,
+        language: "markdown",
+      },
+      {
+        filename: "Dockerfile",
+        content: `FROM python:3.10
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0"]`,
+        language: "dockerfile",
+      },
+    ],
+  },
+  {
+    path: "tasks/setup_ci_cd_pipeline",
+    task_binary: "[compressed_tar_bytes]",
+    difficulty: "hard",
+    language: "yaml",
+    created_at: "2025-01-22T16:45:12Z",
+    files: [
+      {
+        filename: "instruction.md",
+        content: `# Task: Setup CI/CD Pipeline
+
+## Requirements
+Configure automated testing and deployment pipeline using GitHub Actions.
+
+## Pipeline Stages
+1. Lint and format check
+2. Run unit tests
+3. Build Docker image
+4. Deploy to staging
+5. Run integration tests
+6. Deploy to production`,
+        language: "markdown",
+      },
+      {
+        filename: "Dockerfile",
+        content: `FROM alpine:latest
+RUN apk add --no-cache nodejs npm
+WORKDIR /app
+COPY . .
+RUN npm ci
+CMD ["npm", "start"]`,
+        language: "dockerfile",
+      },
+    ],
+  },
+  {
+    path: "tasks/implement_caching_layer",
+    task_binary: "[compressed_tar_bytes]",
+    difficulty: "medium",
+    language: "go",
+    created_at: "2025-01-23T10:30:45Z",
+    files: [
+      {
+        filename: "instruction.md",
+        content: `# Task: Implement Caching Layer
+
+## Objective
+Add Redis caching to improve API response times.
+
+## Features
+- Cache frequently accessed data
+- Implement cache invalidation strategy
+- Set appropriate TTL values
+- Monitor cache hit rates`,
+        language: "markdown",
+      },
+      {
+        filename: "Dockerfile",
+        content: `FROM golang:1.21-alpine
+WORKDIR /app
+COPY go.* ./
+RUN go mod download
+COPY . .
+RUN go build -o main .
+CMD ["./main"]`,
+        language: "dockerfile",
+      },
+    ],
+  },
+  {
+    path: "tasks/create_microservice",
+    task_binary: "[compressed_tar_bytes]",
+    difficulty: "hard",
+    language: "java",
+    created_at: "2025-01-24T14:20:30Z",
+    files: [
+      {
+        filename: "instruction.md",
+        content: `# Task: Create Microservice
+
+## Objective
+Build a microservice for user management using Spring Boot.
+
+## Features
+- User registration and authentication
+- Profile management
+- Role-based access control
+- Service discovery integration`,
+        language: "markdown",
+      },
+      {
+        filename: "Dockerfile",
+        content: `FROM openjdk:17-jdk-slim
+WORKDIR /app
+COPY target/*.jar app.jar
+EXPOSE 8080
+CMD ["java", "-jar", "app.jar"]`,
+        language: "dockerfile",
+      },
+    ],
+  },
+  {
+    path: "tasks/setup_monitoring",
+    task_binary: "[compressed_tar_bytes]",
+    difficulty: "medium",
+    language: "python",
+    created_at: "2025-01-25T11:15:22Z",
+    files: [
+      {
+        filename: "instruction.md",
+        content: `# Task: Setup Application Monitoring
+
+## Objective
+Implement monitoring and alerting using Prometheus and Grafana.
+
+## Components
+- Custom metrics collection
+- Dashboard creation
+- Alert rules configuration
+- Log aggregation`,
+        language: "markdown",
+      },
+      {
+        filename: "Dockerfile",
+        content: `FROM python:3.11
+WORKDIR /app
+COPY . .
+RUN pip install prometheus_client
+CMD ["python", "metrics.py"]`,
+        language: "dockerfile",
+      },
+    ],
+  },
+  {
+    path: "tasks/implement_search_engine",
+    task_binary: "[compressed_tar_bytes]",
+    difficulty: "hard",
+    language: "python",
+    created_at: "2025-01-26T09:40:15Z",
+    files: [
+      {
+        filename: "instruction.md",
+        content: `# Task: Implement Search Engine
+
+## Objective
+Build full-text search functionality using Elasticsearch.
+
+## Features
+- Index documents efficiently
+- Implement autocomplete
+- Faceted search
+- Relevance scoring`,
+        language: "markdown",
+      },
+      {
+        filename: "Dockerfile",
+        content: `FROM python:3.10
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install elasticsearch
+COPY . .
+CMD ["python", "search.py"]`,
+        language: "dockerfile",
+      },
+    ],
+  },
+  {
+    path: "tasks/build_graphql_api",
+    task_binary: "[compressed_tar_bytes]",
+    difficulty: "medium",
+    language: "typescript",
+    created_at: "2025-01-27T15:55:40Z",
+    files: [
+      {
+        filename: "instruction.md",
+        content: `# Task: Build GraphQL API
+
+## Objective
+Create a GraphQL API with Apollo Server.
+
+## Features
+- Schema definition
+- Resolvers implementation
+- DataLoader for batching
+- Authentication middleware`,
+        language: "markdown",
+      },
+      {
+        filename: "Dockerfile",
+        content: `FROM node:18
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+CMD ["npm", "run", "dev"]`,
+        language: "dockerfile",
+      },
+    ],
+  },
+  {
+    path: "tasks/setup_message_queue",
+    task_binary: "[compressed_tar_bytes]",
+    difficulty: "hard",
+    language: "python",
+    created_at: "2025-01-28T12:30:50Z",
+    files: [
+      {
+        filename: "instruction.md",
+        content: `# Task: Setup Message Queue
+
+## Objective
+Implement asynchronous task processing using RabbitMQ.
+
+## Components
+- Producer service
+- Consumer workers
+- Dead letter queue
+- Message retry logic`,
+        language: "markdown",
+      },
+      {
+        filename: "Dockerfile",
+        content: `FROM python:3.11
+WORKDIR /app
+RUN pip install pika
+COPY . .
+CMD ["python", "worker.py"]`,
+        language: "dockerfile",
+      },
+    ],
+  },
 ];
 
 export default function Home() {
@@ -329,7 +626,7 @@ export default function Home() {
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search ML Foundations datasets..."
+                placeholder="Search ML Foundations Development datasets..."
               />
             </div>
 
