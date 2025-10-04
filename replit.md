@@ -46,7 +46,8 @@ Preferred communication style: Simple, everyday language.
 
 **API Design**:
 - RESTful endpoints under `/api` prefix
-- Dataset listing: `GET /api/datasets`
+- Dataset listing: `GET /api/datasets` (serves from cache with metadata)
+- Dataset refresh: `POST /api/datasets/refresh` (force cache update)
 - Parquet file discovery: `GET /api/datasets/:datasetId/parquet`
 - Row fetching from Parquet files: `POST /api/parquet/rows`
   - Supports both tabular data and sandbox task archives
@@ -58,6 +59,13 @@ Preferred communication style: Simple, everyday language.
 - Automatic detection of parquet format (tabular vs. sandbox tasks)
 - Direct integration with HuggingFace API for dataset metadata
 - Binary data handling with security limits (max file size: 10MB, max files per task: 100)
+
+**Dataset Caching** (server/datasetCache.ts):
+- In-memory cache with 30-minute TTL
+- Fetches all datasets from HuggingFace on startup using Link header pagination
+- Automatic background refresh every 30 minutes
+- Handles race conditions by awaiting initialization before serving requests
+- Manual refresh capability via API endpoint
 
 **Development Setup**:
 - Vite dev server with HMR in development
@@ -155,6 +163,23 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 4, 2025)
 
+### Dynamic Dataset Updates (Latest)
+- **Automatic refresh system**: Datasets now update automatically when new datasets are added to mlfoundations-dev
+- **Backend caching**: Implemented DatasetCache class (server/datasetCache.ts) with:
+  - Full dataset fetch on startup using HuggingFace API Link header pagination
+  - In-memory caching with 30-minute TTL
+  - Automatic background refresh every 30 minutes
+  - Race condition protection: waits for initialization before serving requests
+  - Currently caching 5,274 datasets
+- **API updates**: 
+  - GET /api/datasets now serves from cache with metadata (age, count)
+  - POST /api/datasets/refresh for manual cache refresh
+- **Frontend enhancements**:
+  - Real-time dataset fetching using React Query (replaced static list)
+  - Cache age display showing time since last update
+  - Manual refresh button for instant updates
+  - Loading states during initial fetch
+
 ### Sandbox Tasks Support
 - Implemented Python-based parquet converter for sandbox task archives
 - Added automatic detection of parquet format (tabular vs. sandbox tasks)
@@ -163,15 +188,8 @@ Preferred communication style: Simple, everyday language.
 - Added security limits for tar extraction (10MB per file, 100 files per task)
 - Improved error handling and logging for parquet conversion pipeline
 
-### Static Dataset List
-- All 5,273 datasets loaded from static list (shared/datasets.ts)
-- Ordered by lastModified date (descending) matching HuggingFace
-- Homepage loads instantly with no API calls
-- Parquet files fetched on-demand when viewing datasets
-
 ### Pagination and UI Updates
 - Implemented pagination showing 10 datasets per page (528 pages total)
 - Previous/Next navigation buttons with page indicator
 - Simplified dataset cards to show only dataset name
-- Removed downloads and last modified metadata display
 - Pagination resets to page 1 when search query changes

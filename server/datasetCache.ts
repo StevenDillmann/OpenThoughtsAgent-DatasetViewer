@@ -19,13 +19,14 @@ class DatasetCache {
   private readonly HF_API_BASE = "https://huggingface.co/api/datasets";
   private readonly AUTHOR = "mlfoundations-dev";
   private refreshTimer: NodeJS.Timeout | null = null;
+  private initializationPromise: Promise<void> | null = null;
 
   constructor() {
     // Initialize cache on startup
-    this.initializeCache();
+    this.initializationPromise = this.initializeCache();
   }
 
-  private async initializeCache() {
+  private async initializeCache(): Promise<void> {
     log("Initializing dataset cache from HuggingFace...");
     try {
       const datasets = await this.fetchAllDatasets();
@@ -42,6 +43,8 @@ class DatasetCache {
         datasets: [],
         timestamp: Date.now(),
       };
+    } finally {
+      this.initializationPromise = null;
     }
   }
 
@@ -147,7 +150,12 @@ class DatasetCache {
     }
   }
 
-  public getDatasets(): Dataset[] {
+  public async getDatasets(): Promise<Dataset[]> {
+    // Wait for initialization if still in progress
+    if (this.initializationPromise) {
+      await this.initializationPromise;
+    }
+
     if (!this.cache) {
       return [];
     }
@@ -163,6 +171,11 @@ class DatasetCache {
   }
 
   public async forceRefresh(): Promise<Dataset[]> {
+    // Wait for initialization if still in progress
+    if (this.initializationPromise) {
+      await this.initializationPromise;
+    }
+
     log("Force refreshing dataset cache...");
     try {
       const datasets = await this.fetchAllDatasets();

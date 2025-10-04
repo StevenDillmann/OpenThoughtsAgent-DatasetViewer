@@ -35,7 +35,7 @@ function getHuggingFaceHeaders(): HeadersInit {
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/datasets", async (req, res) => {
     try {
-      const datasets = datasetCache.getDatasets();
+      const datasets = await datasetCache.getDatasets();
       const cacheAge = datasetCache.getCacheAge();
       
       res.json({
