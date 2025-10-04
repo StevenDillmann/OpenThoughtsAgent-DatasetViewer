@@ -10,7 +10,8 @@ import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import type { Dataset, ParquetFile } from "@shared/schema";
+import type { ParquetFile } from "@shared/schema";
+import { DATASETS } from "@shared/datasets";
 
 function formatLastModified(dateString?: string): string {
   if (!dateString) return "Unknown";
@@ -39,9 +40,7 @@ export default function Home() {
   const [selectedParquetFile, setSelectedParquetFile] = useState<ParquetFile | null>(null);
   const [rowCount, setRowCount] = useState(5);
 
-  const { data: datasets = [], isLoading: datasetsLoading } = useQuery<Dataset[]>({
-    queryKey: ["/api/datasets"],
-  });
+  const datasets = DATASETS.map(name => ({ id: name, name }));
 
   const { data: parquetFiles = [], isLoading: parquetFilesLoading } = useQuery<ParquetFile[]>({
     queryKey: ["/api/datasets", selectedDataset, "parquet"],
@@ -133,25 +132,21 @@ export default function Home() {
               </p>
             )}
 
-            {datasetsLoading ? (
-              <LoadingSkeleton type="list" count={5} />
-            ) : (
-              <div className="space-y-4">
-                {filteredDatasets.length === 0 ? (
-                  <EmptyState type={searchQuery ? "no-data" : "search"} />
-                ) : (
-                  filteredDatasets.map((dataset) => (
-                    <DatasetCard
-                      key={dataset.id}
-                      name={dataset.name}
-                      lastModified={formatLastModified(dataset.lastModified)}
-                      downloads={dataset.downloads || 0}
-                      onClick={() => handleDatasetClick(dataset.id)}
-                    />
-                  ))
-                )}
-              </div>
-            )}
+            <div className="space-y-4">
+              {filteredDatasets.length === 0 ? (
+                <EmptyState type={searchQuery ? "no-data" : "search"} />
+              ) : (
+                filteredDatasets.map((dataset) => (
+                  <DatasetCard
+                    key={dataset.id}
+                    name={dataset.name}
+                    lastModified="Dataset"
+                    downloads={0}
+                    onClick={() => handleDatasetClick(dataset.id)}
+                  />
+                ))
+              )}
+            </div>
           </>
         ) : !selectedParquetFile ? (
           <>
