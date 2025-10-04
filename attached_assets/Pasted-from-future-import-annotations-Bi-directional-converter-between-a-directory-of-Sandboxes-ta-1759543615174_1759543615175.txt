@@ -1,0 +1,276 @@
+from __future__ import annotations
+
+"""
+Bi-directional converter between a directory of Sandboxes tasks and a Parquet
+dataset (HF-compatible) with one row per task.
+
+Schema:
+- path: str (relative path from the provided base directory to the task dir)
+- task_binary: binary (tar archive bytes; defaults to gzip-compressed)
+
+Usage examples:
+
+  # Directory -> Parquet (recursive)
+  python sandboxes/scripts/tasks_parquet_converter.py to-parquet \
+      --base sandboxes/tasks \
+      --out tasks.parquet \
+      --recursive \
+      --compression gz
+
+  # Directory -> Parquet (fixed depth: 1 means direct children)
+  python sandboxes/scripts/tasks_parquet_converter.py to-parquet \
+      --base sandboxes/tasks \
+      --out tasks.parquet \
+      --depth 1
+
+  # Parquet -> Directory (extract back)
+  python sandboxes/scripts/tasks_parquet_converter.py from-parquet \
+      --parquet tasks.parquet \
+      --base sandboxes/tasks_restored \
+      --on-exist error
+
+  # Roundtrip test (compress then decompress and verify)
+  python sandboxes/scripts/tasks_parquet_converter.py roundtrip-test \
+      --base sandboxes/tasks \
+      --out /tmp/rt \
+      --recursive \
+      --compression gz
+
+Notes:
+- Requires pyarrow to write/read Parquet (install via `pip install pyarrow`).
+- Task detection relies on presence of an `instruction.md` inside the task directory.
+"""
+
+import argparse
+import io
+import os
+import shutil
+import tarfile
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Iterable, Iterator, Sequence
+
+
+# Optional heavy imports; provide clear error if missing when used.
+try:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+except ImportError:  # pragma: no cover - import-time availability varies
+    pa = None  # type: ignore[assignment]
+    pq = None  # type: ignore[assignment]
+
+
+TASK_MARKER = "instruction.md"
+
+
+@dataclass(frozen=True)
+class TaskRecord:
+    rel_path: str
+    archive_bytes: bytes
+
+
+def _require_pyarrow() -> tuple[object, object]:
+    if pa is None or pq is None:  # type: ignore[truthy-bool]
+        raise RuntimeError(
+            "pyarrow is required. Please install it: pip install pyarrow"
+        )
+    return pa, pq  # type: ignore[return-value]
+
+
+def find_tasks(
+    base: Path,
+    recursive: bool = False,
+    depth: int | None = None,
+    marker: str = TASK_MARKER,
+) -> list[Path]:
+    """Find task directories containing the marker file.
+
+    - recursive: walk entire subtree and collect any directory containing the marker.
+      When a directory is identified as a task, do not descend further under it.
+    - depth: fixed search depth relative to base (1 = direct children). Ignored if recursive is True.
+    """
+    if recursive:
+        out: list[Path] = []
+        for root, dirs, files in os.walk(base):
+            root_path = Path(root)
+            if (root_path / marker).is_file():
+                out.append(root_path)
+                # Do not search within a detected task dir
+                dirs[:] = []
+        return sorted(out)
+
+    # Fixed depth search (default: depth=1)
+    if depth is None:
+        depth = 1
+    if depth < 0:
+        raise ValueError("depth must be >= 0")
+
+    # BFS by depth
+    current_level: list[Path] = [base]
+    for _ in range(depth):
+        next_level: list[Path] = []
+        for p in current_level:
+            if not p.is_dir():
+                continue
+            for child in p.iterdir():
+                if child.is_dir():
+                    next_level.append(child)
+        current_level = next_level
+
+    out = [p for p in current_level if (p / marker).is_file()]
+    return sorted(out)
+
+
+def _iter_files(root: Path) -> Iterator[Path]:
+    for dirpath, _dirs, files in os.walk(root):
+        d = Path(dirpath)
+        for name in files:
+            yield d / name
+
+
+def build_tar_bytes(task_dir: Path, compression: str = "gz") -> bytes:
+    """Create an in-memory tar archive of the task directory.
+
+    compression: one of {"none", "gz"}. Default is gzip.
+    """
+    mode = "w"
+    if compression == "gz":
+        mode = "w:gz"
+    elif compression == "none":
+        mode = "w"
+    else:
+        raise ValueError("compression must be one of: none, gz")
+
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode=mode) as tf:
+        # Add files with relative paths
+        for fp in _iter_files(task_dir):
+            rel = fp.relative_to(task_dir)
+            # Normalize to posix inside the tar
+            arcname = str(PurePosixPath(rel.as_posix()))
+            tf.add(fp, arcname=arcname, recursive=False)
+    return buf.getvalue()
+
+def convert_to_parquet(tasks_dir: str) -> str:
+    tasks = find_tasks(Path(tasks_dir), recursive=True)
+    temp_dir = tempfile.mkdtemp()
+    temp_folder = Path(temp_dir)
+    parquet_path = temp_folder / "tasks.parquet"
+    records = to_parquet(Path(tasks_dir), parquet_path, tasks, compression="gz")
+    return str(temp_folder)
+
+def to_parquet(
+    base: Path,
+    out_path: Path,
+    tasks: Sequence[Path],
+    compression: str = "gz",
+) -> list[TaskRecord]:
+    pa_mod, pq_mod = _require_pyarrow()
+    records: list[TaskRecord] = []
+
+    for t in tasks:
+        rel = str(PurePosixPath(t.relative_to(base).as_posix()))
+        archive = build_tar_bytes(t, compression=compression)
+        records.append(TaskRecord(rel_path=rel, archive_bytes=archive))
+
+    table = pa_mod.table({  # type: ignore[attr-defined]
+        "path": pa_mod.array([r.rel_path for r in records], type=pa_mod.string()),
+        "task_binary": pa_mod.array([r.archive_bytes for r in records], type=pa_mod.binary()),
+    })
+    pq_mod.write_table(table, out_path)
+    return records
+
+
+def _is_within(base: Path, target: Path) -> bool:
+    try:
+        return os.path.commonpath([str(base.resolve()), str(target.resolve())]) == str(base.resolve())
+    except Exception:
+        return False
+
+
+def _sanitize_tar_member_name(name: str) -> str:
+    # Remove leading slashes and collapse to posix; strip .. components
+    p = PurePosixPath(name)
+    parts = [part for part in p.parts if part not in ("..", ".", "")]  # keep '.' implicitly removed by PurePosixPath
+    while parts and parts[0] == "/":
+        parts.pop(0)
+    return str(PurePosixPath(*parts))
+
+
+def safe_extract_tar(archive_bytes: bytes, dest_dir: Path) -> None:
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    buf = io.BytesIO(archive_bytes)
+    with tarfile.open(fileobj=buf, mode="r:*") as tf:
+        for member in tf.getmembers():
+            # Sanitize name
+            member_name = _sanitize_tar_member_name(member.name)
+            if not member_name or member_name.endswith("/"):
+                # Directory entry; ensure exists
+                (dest_dir / member_name).mkdir(parents=True, exist_ok=True)
+                continue
+            target = (dest_dir / member_name).resolve()
+            if not _is_within(dest_dir, target):
+                raise RuntimeError(f"Unsafe path in archive: {member.name}")
+            # Ensure parent exists
+            target.parent.mkdir(parents=True, exist_ok=True)
+            # Extract regular files only; skip devices/symlinks for safety
+            if member.isfile():
+                with tf.extractfile(member) as src:  # type: ignore[assignment]
+                    if src is None:
+                        continue
+                    with open(target, "wb") as dst:
+                        dst.write(src.read())
+            elif member.isdir():
+                target.mkdir(parents=True, exist_ok=True)
+            else:
+                # Skip other types (symlinks, etc.) for safety
+                continue
+
+
+def from_parquet(
+    parquet_path: str,
+    base: str,
+    on_exist: str = "error",
+) -> list[Path]:
+    pa_mod, pq_mod = _require_pyarrow()
+    table = pq_mod.read_table(parquet_path)
+    cols = {name: i for i, name in enumerate(table.column_names)}
+    if "path" not in cols or "task_binary" not in cols:
+        raise RuntimeError("Parquet must have columns: 'path', 'task_binary'")
+
+    base = Path(base).resolve()
+    written: list[Path] = []
+    path_col = table.column(cols["path"]).to_pylist()
+    data_col = table.column(cols["task_binary"]).to_pylist()
+    for i, (rel_path, data) in enumerate(zip(path_col, data_col)):
+        if not isinstance(rel_path, str):
+            raise RuntimeError(f"Row {i}: 'path' must be a string")
+        if not isinstance(data, (bytes, bytearray, memoryview)):
+            raise RuntimeError(f"Row {i}: 'task_binary' must be bytes")
+
+        safe_rel = PurePosixPath(rel_path)
+        # Normalize and strip unsafe components
+        parts = [p for p in safe_rel.parts if p not in ("..", "")]  # '.' dropped
+        rel_norm = Path(*parts)
+        target_dir = (base / rel_norm).resolve()
+        if not _is_within(base, target_dir):
+            raise RuntimeError(f"Unsafe target path: {rel_path}")
+
+        if target_dir.exists():
+            if on_exist == "skip":
+                continue
+            if on_exist == "error":
+                raise FileExistsError(f"Target exists: {target_dir}")
+            if on_exist == "overwrite":
+                if target_dir.is_dir():
+                    shutil.rmtree(target_dir)
+                else:
+                    target_dir.unlink()
+            else:
+                raise ValueError("on_exist must be one of: skip, overwrite, error")
+
+        safe_extract_tar(bytes(data), target_dir)
+        written.append(target_dir)
+    return written
+
