@@ -51,7 +51,14 @@ export default function Home() {
     data: parquetData, 
     isLoading: parquetDataLoading,
     refetch: refetchParquetData 
-  } = useQuery<{ rows: any[]; columns: string[]; totalFetched: number } | null>({
+  } = useQuery<{ 
+    type?: 'tabular' | 'sandbox_tasks';
+    rows?: any[]; 
+    columns?: string[]; 
+    totalFetched?: number;
+    tasks?: any[];
+    totalTasks?: number;
+  } | null>({
     queryKey: ["/api/parquet/rows", selectedParquetFile?.url, rowCount],
     queryFn: async () => {
       if (!selectedParquetFile?.url) return null;
@@ -98,9 +105,13 @@ export default function Home() {
     setSelectedParquetFile(null);
   };
 
+  const isSandboxTasks = parquetData?.type === 'sandbox_tasks';
   const tableColumns = parquetData?.columns || [];
   const tableData = parquetData?.rows || [];
-  const totalRows = parquetData?.totalFetched || 0;
+  const totalRows = isSandboxTasks 
+    ? parquetData?.totalTasks || 0 
+    : parquetData?.totalFetched || 0;
+  const tasks = parquetData?.tasks || [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -215,7 +226,7 @@ export default function Home() {
               <>
                 <div className="mb-4 flex justify-between items-center flex-wrap gap-4">
                   <p className="text-sm text-muted-foreground" data-testid="text-total-rows">
-                    Showing {totalRows} rows
+                    {isSandboxTasks ? `Showing ${totalRows} task${totalRows !== 1 ? 's' : ''}` : `Showing ${totalRows} rows`}
                   </p>
                   <RowCountSelector 
                     value={rowCount} 
@@ -223,13 +234,18 @@ export default function Home() {
                   />
                 </div>
 
-                {tableData.length === 0 ? (
+                {(isSandboxTasks ? tasks.length === 0 : tableData.length === 0) ? (
                   <EmptyState 
                     type="no-data" 
-                    message="No rows found in this parquet file" 
+                    message={isSandboxTasks ? "No tasks found in this parquet file" : "No rows found in this parquet file"}
                   />
                 ) : (
-                  <DataTable columns={tableColumns} data={tableData} />
+                  <DataTable 
+                    columns={tableColumns} 
+                    data={tableData}
+                    type={isSandboxTasks ? 'sandbox_tasks' : 'tabular'}
+                    tasks={tasks}
+                  />
                 )}
               </>
             )}
