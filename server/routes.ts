@@ -8,7 +8,7 @@ import {
   type Dataset,
   type ParquetFile,
 } from "@shared/schema";
-import parquet from "parquetjs";
+import parquet from "@dsnp/parquetjs";
 
 const HF_API_BASE = "https://huggingface.co/api";
 const HF_ORG = "mlfoundations-dev";
@@ -47,7 +47,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/datasets/:datasetId/parquet", async (req, res) => {
     try {
       const { datasetId } = req.params;
-      const datasetPath = datasetId.replace("--", "/");
+      const datasetPath = datasetId.split("--").join("/");
       
       const response = await fetch(
         `${HF_API_BASE}/datasets/${datasetPath}/parquet`

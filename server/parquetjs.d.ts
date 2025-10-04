@@ -1,4 +1,4 @@
-declare module 'parquetjs' {
+declare module '@dsnp/parquetjs' {
   export class ParquetReader {
     static openBuffer(buffer: Buffer): Promise<ParquetReader>;
     getCursor(): ParquetCursor;
