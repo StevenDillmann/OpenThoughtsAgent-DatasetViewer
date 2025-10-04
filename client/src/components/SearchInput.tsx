@@ -10,7 +10,7 @@ interface SearchInputProps {
 export function SearchInput({
   value,
   onChange,
-  placeholder = "Search datasets from HuggingFace...",
+  placeholder = "Search datasets...",
 }: SearchInputProps) {
   return (
     <div className="relative">

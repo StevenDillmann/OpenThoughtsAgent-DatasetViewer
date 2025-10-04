@@ -12,11 +12,11 @@ export function Header() {
           <Database className="h-6 w-6" data-testid="icon-logo" />
           <div>
             <h1 className="text-lg font-semibold" data-testid="text-title">
-              HuggingFace Dataset Viewer
+              Dataset Viewer
             </h1>
             <div className="flex items-center gap-2 flex-wrap">
               <p className="text-xs text-muted-foreground" data-testid="text-subtitle">
-                ML Foundations Development
+                ML Foundations Development Datasets
               </p>
               <div className="flex items-center gap-1.5">
                 <a

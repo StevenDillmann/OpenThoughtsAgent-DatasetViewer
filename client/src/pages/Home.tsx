@@ -321,7 +321,7 @@ export default function Home() {
                 Explore Datasets
               </h2>
               <p className="text-muted-foreground" data-testid="text-page-description">
-                Search and visualize parquet datasets from HuggingFace's ML Foundations Development organization
+                Browse parquet datasets from the ML Foundations Development organization on HuggingFace
               </p>
             </div>
 
@@ -329,7 +329,7 @@ export default function Home() {
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search datasets from HuggingFace..."
+                placeholder="Search ML Foundations datasets..."
               />
             </div>
 
@@ -379,11 +379,17 @@ export default function Home() {
               <LoadingSkeleton type="table" count={rowCount} />
             ) : (
               <>
-                <div className="mb-4 flex justify-between items-center">
+                <div className="mb-4 flex justify-between items-center flex-wrap gap-4">
                   <p className="text-sm text-muted-foreground" data-testid="text-total-rows">
                     Showing {visibleData.length} of {MOCK_PARQUET_DATA.length} rows
                   </p>
-                  <RowCountSelector value={rowCount} onChange={setRowCount} />
+                  <RowCountSelector 
+                    value={rowCount} 
+                    onChange={(val) => {
+                      console.log("Row count changed to:", val);
+                      setRowCount(val);
+                    }} 
+                  />
                 </div>
 
                 <div
