@@ -139,17 +139,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Try Python converter first (for sandbox tasks)
       try {
-        const { stdout } = await execAsync(
+        const { stdout, stderr } = await execAsync(
           `python3 server/parquet_converter.py "${tempFile}" ${rowCount}`
         );
+        
+        if (stderr) {
+          console.warn("[Parquet Converter] Python stderr:", stderr);
+        }
+        
         const result = JSON.parse(stdout);
         
         if (result.error) {
+          console.error("[Parquet Converter] Python script error:", result.error);
           throw new Error(result.error);
+        }
+
+        // Log warnings if present
+        if (result.warnings) {
+          console.warn("[Parquet Converter] Processing warnings:", result.warnings);
         }
 
         // If it's sandbox tasks format
         if (result.type === 'sandbox_tasks') {
+          console.log(`[Parquet Converter] Successfully extracted ${result.total_tasks} sandbox tasks`);
           return res.json({
             type: 'sandbox_tasks',
             tasks: result.tasks,
@@ -159,6 +171,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // If it's regular tabular data from Python
         if (result.type === 'tabular') {
+          console.log(`[Parquet Converter] Successfully read ${result.rows.length} tabular rows`);
           return res.json({
             type: 'tabular',
             rows: result.rows,
@@ -167,7 +180,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
       } catch (pythonError) {
-        console.log("Python converter failed, falling back to standard parquet reader:", pythonError);
+        console.warn("[Parquet Converter] Python converter failed, falling back to standard reader:", 
+          pythonError instanceof Error ? pythonError.message : String(pythonError));
       }
 
       // Fallback to standard parquet reader

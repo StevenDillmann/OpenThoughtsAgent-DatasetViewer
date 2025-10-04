@@ -25,19 +25,37 @@ def _sanitize_tar_member_name(name: str) -> str:
     return str(PurePosixPath(*parts))
 
 
-def extract_task_from_tar(archive_bytes: bytes) -> dict:
-    """Extract and parse a single task from tar archive."""
+def extract_task_from_tar(archive_bytes: bytes, max_files: int = 100, max_file_size: int = 10 * 1024 * 1024) -> dict:
+    """Extract and parse a single task from tar archive.
+    
+    Args:
+        archive_bytes: The tar archive as bytes
+        max_files: Maximum number of files to extract (default 100)
+        max_file_size: Maximum size per file in bytes (default 10MB)
+    """
     files = {}
     buf = io.BytesIO(archive_bytes)
     
     try:
         with tarfile.open(fileobj=buf, mode="r:*") as tf:
+            file_count = 0
             for member in tf.getmembers():
                 if not member.isfile():
                     continue
                 
+                # Limit number of files
+                if file_count >= max_files:
+                    files["_truncated"] = f"<truncated: more than {max_files} files>"
+                    break
+                
                 member_name = _sanitize_tar_member_name(member.name)
                 if not member_name:
+                    continue
+                
+                # Check file size
+                if member.size > max_file_size:
+                    files[member_name] = f"<file too large: {member.size} bytes>"
+                    file_count += 1
                     continue
                 
                 with tf.extractfile(member) as src:
@@ -49,8 +67,9 @@ def extract_task_from_tar(archive_bytes: bytes) -> dict:
                     try:
                         files[member_name] = content.decode('utf-8')
                     except UnicodeDecodeError:
-                        # Store binary files as base64 or skip
                         files[member_name] = f"<binary file: {len(content)} bytes>"
+                
+                file_count += 1
     except Exception as e:
         return {"error": f"Failed to extract tar: {str(e)}"}
     
@@ -77,19 +96,43 @@ def read_parquet_tasks(parquet_path: str, max_rows: int = 100) -> dict:
         data_col = table.column(cols["task_binary"]).to_pylist()
         
         tasks = []
+        errors = []
         for i, (path, data) in enumerate(zip(path_col, data_col)):
             if i >= max_rows:
                 break
             
-            task_info = extract_task_from_tar(bytes(data))
-            task_info["path"] = path if "path" in cols else f"task_{i}"
-            tasks.append(task_info)
+            # Handle null or malformed entries
+            if data is None:
+                tasks.append({
+                    "path": path if "path" in cols else f"task_{i}",
+                    "error": "task_binary is null"
+                })
+                errors.append(f"Row {i}: null task_binary")
+                continue
+            
+            try:
+                task_info = extract_task_from_tar(bytes(data))
+                task_info["path"] = path if "path" in cols else f"task_{i}"
+                tasks.append(task_info)
+            except Exception as e:
+                error_msg = f"Failed to process task: {str(e)}"
+                tasks.append({
+                    "path": path if "path" in cols else f"task_{i}",
+                    "error": error_msg
+                })
+                errors.append(f"Row {i}: {error_msg}")
         
-        return {
+        result = {
             "type": "sandbox_tasks",
             "tasks": tasks,
             "total_tasks": len(table)
         }
+        
+        # Add error summary if any errors occurred
+        if errors:
+            result["warnings"] = errors
+        
+        return result
         
     except Exception as e:
         return {"error": str(e)}
