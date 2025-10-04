@@ -17,11 +17,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/datasets", async (req, res) => {
     try {
       const response = await fetch(
-        `${HF_API_BASE}/datasets?author=${HF_ORG}&limit=100&full=true`
+        `${HF_API_BASE}/datasets?author=${HF_ORG}&limit=100&full=true`,
+        {
+          headers: {
+            'User-Agent': 'ML-Foundations-Dataset-Viewer/1.0',
+          },
+        }
       );
 
       if (!response.ok) {
-        throw new Error(`HuggingFace API error: ${response.statusText}`);
+        console.error(`HuggingFace API error: ${response.status} ${response.statusText}`);
+        throw new Error(`HuggingFace API error: ${response.status} ${response.statusText}`);
       }
 
       const rawDatasets = await response.json();
@@ -50,7 +56,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const datasetPath = datasetId.split("--").join("/");
       
       const response = await fetch(
-        `${HF_API_BASE}/datasets/${datasetPath}/parquet`
+        `${HF_API_BASE}/datasets/${datasetPath}/parquet`,
+        {
+          headers: {
+            'User-Agent': 'ML-Foundations-Dataset-Viewer/1.0',
+          },
+        }
       );
 
       if (!response.ok) {
@@ -59,7 +70,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             error: "No parquet files found for this dataset" 
           });
         }
-        throw new Error(`HuggingFace API error: ${response.statusText}`);
+        console.error(`HuggingFace API error: ${response.status} ${response.statusText}`);
+        throw new Error(`HuggingFace API error: ${response.status} ${response.statusText}`);
       }
 
       const parquetData = await response.json();
@@ -93,9 +105,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedBody = fetchRowsRequestSchema.parse(req.body);
       const { url, rowCount } = validatedBody;
 
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'ML-Foundations-Dataset-Viewer/1.0',
+        },
+      });
       if (!response.ok) {
-        throw new Error(`Failed to fetch parquet file: ${response.statusText}`);
+        console.error(`Failed to fetch parquet file: ${response.status} ${response.statusText}`);
+        throw new Error(`Failed to fetch parquet file: ${response.status} ${response.statusText}`);
       }
 
       const arrayBuffer = await response.arrayBuffer();
