@@ -16,7 +16,7 @@ class DatasetCache {
   private cache: CacheEntry | null = null;
   private isRefreshing = false;
   private readonly TTL_MS = 30 * 60 * 1000; // 30 minutes
-  private readonly HF_API_BASE = "https://huggingface.co/api/models";
+  private readonly HF_API_BASE = "https://huggingface.co/api/datasets";
   private readonly AUTHOR = "mlfoundations-dev";
   private refreshTimer: NodeJS.Timeout | null = null;
 
@@ -62,19 +62,10 @@ class DatasetCache {
       : {};
 
     let allDatasets: Dataset[] = [];
-    let hasMore = true;
-    let cursor: string | null = null;
+    let nextUrl: string | null = `${this.HF_API_BASE}?author=${this.AUTHOR}&full=true&limit=500`;
 
-    while (hasMore) {
-      const url = new URL(this.HF_API_BASE);
-      url.searchParams.set("author", this.AUTHOR);
-      url.searchParams.set("full", "true");
-      url.searchParams.set("limit", "100");
-      if (cursor) {
-        url.searchParams.set("cursor", cursor);
-      }
-
-      const response = await fetch(url.toString(), { headers });
+    while (nextUrl) {
+      const response = await fetch(nextUrl, { headers });
       
       if (!response.ok) {
         throw new Error(`HuggingFace API error: ${response.status} ${response.statusText}`);
@@ -86,20 +77,36 @@ class DatasetCache {
       const datasets = Array.isArray(data) ? data : [];
       allDatasets = allDatasets.concat(
         datasets.map((d: any) => ({
-          id: d.id || d.modelId || "",
-          name: d.id || d.modelId || "",
+          id: d.id || d._id || "",
+          name: d.id || d._id || "",
           lastModified: d.lastModified || d.last_modified || new Date().toISOString(),
           downloads: d.downloads || 0,
         }))
       );
 
-      // Check for pagination
-      cursor = data.cursor || null;
-      hasMore = !!cursor && datasets.length > 0;
+      // Parse Link header for next page
+      const linkHeader = response.headers.get("Link");
+      nextUrl = null;
+      
+      if (linkHeader) {
+        const links = linkHeader.split(",");
+        for (const link of links) {
+          const match = link.match(/<([^>]+)>;\s*rel="next"/);
+          if (match) {
+            nextUrl = match[1];
+            break;
+          }
+        }
+      }
 
       // Safety limit to prevent infinite loops
       if (allDatasets.length > 10000) {
         log("Dataset limit reached (10,000), stopping fetch", "warn");
+        break;
+      }
+
+      // Stop if no more datasets
+      if (datasets.length === 0) {
         break;
       }
     }
@@ -109,6 +116,7 @@ class DatasetCache {
       return new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime();
     });
 
+    log(`Fetched ${allDatasets.length} datasets total`);
     return allDatasets;
   }
 
