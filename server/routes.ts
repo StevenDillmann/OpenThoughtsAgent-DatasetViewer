@@ -14,6 +14,7 @@ import { promisify } from "util";
 import * as fs from "fs/promises";
 import * as path from "path";
 import * as os from "os";
+import { datasetCache } from "./datasetCache";
 
 const execAsync = promisify(exec);
 const HF_API_BASE = "https://huggingface.co/api";
@@ -34,33 +35,35 @@ function getHuggingFaceHeaders(): HeadersInit {
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/datasets", async (req, res) => {
     try {
-      const response = await fetch(
-        `${HF_API_BASE}/datasets?author=${HF_ORG}&limit=100&full=true`,
-        {
-          headers: getHuggingFaceHeaders(),
-        }
-      );
-
-      if (!response.ok) {
-        console.error(`HuggingFace API error: ${response.status} ${response.statusText}`);
-        throw new Error(`HuggingFace API error: ${response.status} ${response.statusText}`);
-      }
-
-      const rawDatasets = await response.json();
+      const datasets = datasetCache.getDatasets();
+      const cacheAge = datasetCache.getCacheAge();
       
-      const datasets: Dataset[] = rawDatasets.map((dataset: any) => ({
-        id: dataset.id || dataset._id,
-        name: dataset.id || dataset._id,
-        lastModified: dataset.lastModified || dataset.last_modified,
-        downloads: dataset.downloads || 0,
-        tags: dataset.tags || [],
-      }));
-
-      res.json(datasets);
+      res.json({
+        datasets,
+        cacheAge: Math.floor(cacheAge / 1000), // age in seconds
+        count: datasets.length,
+      });
     } catch (error) {
       console.error("Error fetching datasets:", error);
       res.status(500).json({ 
-        error: "Failed to fetch datasets from HuggingFace",
+        error: "Failed to fetch datasets from cache",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  app.post("/api/datasets/refresh", async (req, res) => {
+    try {
+      const datasets = await datasetCache.forceRefresh();
+      res.json({
+        datasets,
+        count: datasets.length,
+        message: "Cache refreshed successfully",
+      });
+    } catch (error) {
+      console.error("Error refreshing datasets:", error);
+      res.status(500).json({ 
+        error: "Failed to refresh datasets",
         message: error instanceof Error ? error.message : "Unknown error"
       });
     }
