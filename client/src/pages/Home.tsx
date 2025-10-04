@@ -39,6 +39,8 @@ export default function Home() {
   const [selectedDataset, setSelectedDataset] = useState<string | null>(null);
   const [selectedParquetFile, setSelectedParquetFile] = useState<ParquetFile | null>(null);
   const [rowCount, setRowCount] = useState(5);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const datasets = DATASETS.map(name => ({ id: name, name }));
 
@@ -85,6 +87,17 @@ export default function Home() {
   const filteredDatasets = datasets.filter((dataset) =>
     dataset.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  // Reset to page 1 when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredDatasets.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedDatasets = filteredDatasets.slice(startIndex, endIndex);
 
   const handleDatasetClick = (datasetId: string) => {
     const encodedId = datasetId.replace(/\//g, "--");
@@ -147,15 +160,41 @@ export default function Home() {
               {filteredDatasets.length === 0 ? (
                 <EmptyState type={searchQuery ? "no-data" : "search"} />
               ) : (
-                filteredDatasets.map((dataset) => (
-                  <DatasetCard
-                    key={dataset.id}
-                    name={dataset.name}
-                    lastModified="Dataset"
-                    downloads={0}
-                    onClick={() => handleDatasetClick(dataset.id)}
-                  />
-                ))
+                <>
+                  {paginatedDatasets.map((dataset) => (
+                    <DatasetCard
+                      key={dataset.id}
+                      name={dataset.name}
+                      onClick={() => handleDatasetClick(dataset.id)}
+                    />
+                  ))}
+                  
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-between pt-4 border-t">
+                      <p className="text-sm text-muted-foreground">
+                        Page {currentPage} of {totalPages}
+                      </p>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                          disabled={currentPage === 1}
+                          data-testid="button-prev-page"
+                        >
+                          Previous
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                          disabled={currentPage === totalPages}
+                          data-testid="button-next-page"
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </>
@@ -192,8 +231,6 @@ export default function Home() {
                   <DatasetCard
                     key={index}
                     name={`${file.config} / ${file.split}`}
-                    lastModified={file.filename || `file-${index}.parquet`}
-                    downloads={file.size ? Math.floor(file.size / 1024) : 0}
                     onClick={() => handleParquetFileSelect(file)}
                   />
                 ))}
