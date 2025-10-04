@@ -11,7 +11,7 @@ export function EmptyState({ type, message }: EmptyStateProps) {
       icon: <Search className="h-12 w-12 text-muted-foreground/50" />,
       title: "Search to get started",
       description:
-        message || "Enter a dataset name to explore parquet data from mlfoundations-dev",
+        message || "Enter a dataset name to explore parquet data from HuggingFace",
     },
     "no-data": {
       icon: <Database className="h-12 w-12 text-muted-foreground/50" />,

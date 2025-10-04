@@ -321,7 +321,7 @@ export default function Home() {
                 Explore Datasets
               </h2>
               <p className="text-muted-foreground" data-testid="text-page-description">
-                Search and visualize parquet datasets from the mlfoundations-dev organization
+                Search and visualize parquet datasets from HuggingFace's ML Foundations Development organization
               </p>
             </div>
 
@@ -329,7 +329,7 @@ export default function Home() {
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search datasets from mlfoundations-dev..."
+                placeholder="Search datasets from HuggingFace..."
               />
             </div>
 
