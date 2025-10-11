@@ -67,21 +67,33 @@ export default function Home() {
     queryFn: async () => {
       if (!selectedParquetFile?.url) return null;
       
-      const response = await apiRequest(
-        "POST",
-        "/api/parquet/rows",
-        { 
-          url: selectedParquetFile.url,
-          rowCount 
+      try {
+        const response = await apiRequest(
+          "POST",
+          "/api/parquet/rows",
+          { 
+            url: selectedParquetFile.url,
+            rowCount 
+          }
+        );
+        return await response.json();
+      } catch (err) {
+        if (err instanceof Error) {
+          const statusMatch = err.message.match(/^\d{3}: (.+)$/);
+          if (statusMatch) {
+            const jsonStr = statusMatch[1];
+            try {
+              const errorData = JSON.parse(jsonStr);
+              const cleanMessage = errorData.message || errorData.error;
+              if (cleanMessage) {
+                throw new Error(cleanMessage);
+              }
+            } catch (parseError) {
+            }
+          }
         }
-      );
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || errorData.error || "Failed to parse parquet file");
+        throw err;
       }
-      
-      return await response.json();
     },
     enabled: !!selectedParquetFile,
   });
@@ -294,13 +306,10 @@ export default function Home() {
             ) : parquetDataError ? (
               <Alert variant="destructive" data-testid="alert-parquet-error">
                 <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Failed to Parse Parquet File</AlertTitle>
+                <AlertTitle>Error</AlertTitle>
                 <AlertDescription className="mt-2">
                   <p className="mb-3">
-                    {parquetError instanceof Error ? parquetError.message : "An unknown error occurred while parsing the parquet file."}
-                  </p>
-                  <p className="text-sm mb-3">
-                    This file may use an unsupported compression format or have corrupted data.
+                    {parquetError instanceof Error ? parquetError.message : "An unknown error occurred"}
                   </p>
                   <Button 
                     variant="outline" 
