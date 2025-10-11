@@ -8,7 +8,8 @@ import { RowCountSelector } from "@/components/RowCountSelector";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ArrowLeft, RefreshCw, AlertCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { ParquetFile } from "@shared/schema";
 
@@ -51,6 +52,8 @@ export default function Home() {
   const { 
     data: parquetData, 
     isLoading: parquetDataLoading,
+    isError: parquetDataError,
+    error: parquetError,
     refetch: refetchParquetData 
   } = useQuery<{ 
     type?: 'tabular' | 'sandbox_tasks';
@@ -72,6 +75,12 @@ export default function Home() {
           rowCount 
         }
       );
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || errorData.error || "Failed to parse parquet file");
+      }
+      
       return await response.json();
     },
     enabled: !!selectedParquetFile,
@@ -281,6 +290,27 @@ export default function Home() {
 
             {parquetDataLoading ? (
               <LoadingSkeleton type="table" count={rowCount} />
+            ) : parquetDataError ? (
+              <Alert variant="destructive" data-testid="alert-parquet-error">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Failed to Parse Parquet File</AlertTitle>
+                <AlertDescription className="mt-2">
+                  <p className="mb-3">
+                    {parquetError instanceof Error ? parquetError.message : "An unknown error occurred while parsing the parquet file."}
+                  </p>
+                  <p className="text-sm mb-3">
+                    This file may use an unsupported compression format or have corrupted data.
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => refetchParquetData()}
+                    data-testid="button-retry-parse"
+                  >
+                    Try Again
+                  </Button>
+                </AlertDescription>
+              </Alert>
             ) : (
               <>
                 <div className="mb-4 flex justify-between items-center flex-wrap gap-4">
