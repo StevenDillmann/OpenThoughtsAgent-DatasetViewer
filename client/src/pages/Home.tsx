@@ -195,6 +195,7 @@ export default function Home() {
                       <DatasetCard
                         key={dataset.id}
                         name={dataset.name}
+                        datasetId={dataset.id}
                         onClick={() => handleDatasetClick(dataset.id)}
                       />
                     ))}
