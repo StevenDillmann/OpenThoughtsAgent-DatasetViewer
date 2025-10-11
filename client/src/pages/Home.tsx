@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { ArrowLeft, RefreshCw, AlertCircle } from "lucide-react";
+import { ArrowLeft, RefreshCw, AlertCircle, ExternalLink } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { ParquetFile } from "@shared/schema";
 
@@ -254,12 +254,33 @@ export default function Home() {
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back to datasets
               </Button>
-              <h2 className="text-3xl font-semibold mb-2" data-testid="text-dataset-title">
-                {selectedDataset?.replace(/--/g, "/")}
-              </h2>
-              <p className="text-muted-foreground" data-testid="text-dataset-description">
-                Select a parquet file to view its contents
-              </p>
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-3xl font-semibold mb-2" data-testid="text-dataset-title">
+                    {selectedDataset?.replace(/--/g, "/")}
+                  </h2>
+                  <p className="text-muted-foreground" data-testid="text-dataset-description">
+                    Select a parquet file to view its contents
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  asChild
+                  data-testid="button-huggingface-header"
+                >
+                  <a
+                    href={`https://huggingface.co/datasets/${selectedDataset?.replace(/--/g, "/")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="View dataset on HuggingFace"
+                    className="flex items-center gap-2"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    View on HuggingFace
+                  </a>
+                </Button>
+              </div>
             </div>
 
             {parquetFilesLoading ? (
@@ -293,12 +314,33 @@ export default function Home() {
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back to files
               </Button>
-              <h2 className="text-3xl font-semibold mb-2" data-testid="text-file-title">
-                {selectedDataset?.replace(/--/g, "/")} / {selectedParquetFile.config} / {selectedParquetFile.split}
-              </h2>
-              <p className="text-muted-foreground" data-testid="text-file-description">
-                Viewing parquet file contents
-              </p>
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-3xl font-semibold mb-2" data-testid="text-file-title">
+                    {selectedDataset?.replace(/--/g, "/")} / {selectedParquetFile.config} / {selectedParquetFile.split}
+                  </h2>
+                  <p className="text-muted-foreground" data-testid="text-file-description">
+                    Viewing parquet file contents
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  asChild
+                  data-testid="button-huggingface-header"
+                >
+                  <a
+                    href={`https://huggingface.co/datasets/${selectedDataset?.replace(/--/g, "/")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="View dataset on HuggingFace"
+                    className="flex items-center gap-2"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    View on HuggingFace
+                  </a>
+                </Button>
+              </div>
             </div>
 
             {parquetDataLoading ? (
