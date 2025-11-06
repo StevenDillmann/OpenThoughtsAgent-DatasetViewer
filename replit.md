@@ -1,8 +1,8 @@
-# HuggingFace Dataset Viewer
+# DC Agent Dataset Viewer
 
 ## Overview
 
-A web-based data exploration tool for viewing and analyzing Parquet datasets from HuggingFace organizations (mlfoundations-dev and DCAgent). The application provides an intuitive interface to browse datasets, explore their structure, and visualize both tabular data and sandbox task archives. Features include automatic detection of parquet format types, extraction of compressed task archives, collapsible file viewers for exploring task contents, and direct links to datasets on HuggingFace.
+A web-based data exploration tool for viewing and analyzing Parquet datasets from ML Foundations Development and DC Agent organizations on HuggingFace. The application provides an intuitive interface to browse datasets, explore their structure, and visualize both tabular data and sandbox task archives. Features include automatic detection of parquet format types, extraction of compressed task archives, collapsible file viewers for exploring task contents, and direct links to datasets on HuggingFace.
 
 ## User Preferences
 
@@ -211,3 +211,12 @@ Preferred communication style: Simple, everyday language.
   - Parquet viewer: Full button in header
 - Links open in new tab with proper security (rel="noopener noreferrer")
 - Accessible with aria-labels for screen readers
+
+### Branding Updates (November 6, 2025)
+- **Primary title**: Changed to "DC Agent Dataset Viewer"
+- **Organization links**: Added both ML Foundations and DC Agent HuggingFace links in header
+  - ML Foundations: https://huggingface.co/mlfoundations-dev
+  - DC Agent: https://huggingface.co/DCAgent
+- **Search placeholder**: "Search datasets from ML Foundations and DC Agent..."
+- **Page descriptions**: Updated to reference both organizations consistently
+- **Meta description**: Mentions both ML Foundations Development and DC Agent organizations
