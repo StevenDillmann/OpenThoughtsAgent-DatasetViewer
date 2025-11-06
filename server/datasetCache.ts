@@ -17,7 +17,7 @@ class DatasetCache {
   private isRefreshing = false;
   private readonly TTL_MS = 30 * 60 * 1000; // 30 minutes
   private readonly HF_API_BASE = "https://huggingface.co/api/datasets";
-  private readonly AUTHOR = "mlfoundations-dev";
+  private readonly AUTHORS = ["mlfoundations-dev", "DCAgent"];
   private refreshTimer: NodeJS.Timeout | null = null;
   private initializationPromise: Promise<void> | null = null;
 
@@ -65,53 +65,62 @@ class DatasetCache {
       : {};
 
     let allDatasets: Dataset[] = [];
-    let nextUrl: string | null = `${this.HF_API_BASE}?author=${this.AUTHOR}&full=true&limit=500`;
 
-    while (nextUrl) {
-      const response = await fetch(nextUrl, { headers });
-      
-      if (!response.ok) {
-        throw new Error(`HuggingFace API error: ${response.status} ${response.statusText}`);
-      }
+    // Fetch datasets from each author
+    for (const author of this.AUTHORS) {
+      let nextUrl: string | null = `${this.HF_API_BASE}?author=${author}&full=true&limit=500`;
+      let authorDatasets: Dataset[] = [];
 
-      const data = await response.json();
-      
-      // Extract datasets from response
-      const datasets = Array.isArray(data) ? data : [];
-      allDatasets = allDatasets.concat(
-        datasets.map((d: any) => ({
-          id: d.id || d._id || "",
-          name: d.id || d._id || "",
-          lastModified: d.lastModified || d.last_modified || new Date().toISOString(),
-          downloads: d.downloads || 0,
-        }))
-      );
+      while (nextUrl) {
+        const response = await fetch(nextUrl, { headers });
+        
+        if (!response.ok) {
+          log(`HuggingFace API error for ${author}: ${response.status} ${response.statusText}`, "error");
+          break; // Skip this author and continue with others
+        }
 
-      // Parse Link header for next page
-      const linkHeader = response.headers.get("Link");
-      nextUrl = null;
-      
-      if (linkHeader) {
-        const links = linkHeader.split(",");
-        for (const link of links) {
-          const match = link.match(/<([^>]+)>;\s*rel="next"/);
-          if (match) {
-            nextUrl = match[1];
-            break;
+        const data = await response.json();
+        
+        // Extract datasets from response
+        const datasets = Array.isArray(data) ? data : [];
+        authorDatasets = authorDatasets.concat(
+          datasets.map((d: any) => ({
+            id: d.id || d._id || "",
+            name: d.id || d._id || "",
+            lastModified: d.lastModified || d.last_modified || new Date().toISOString(),
+            downloads: d.downloads || 0,
+          }))
+        );
+
+        // Parse Link header for next page
+        const linkHeader = response.headers.get("Link");
+        nextUrl = null;
+        
+        if (linkHeader) {
+          const links = linkHeader.split(",");
+          for (const link of links) {
+            const match = link.match(/<([^>]+)>;\s*rel="next"/);
+            if (match) {
+              nextUrl = match[1];
+              break;
+            }
           }
+        }
+
+        // Safety limit to prevent infinite loops
+        if (authorDatasets.length > 10000) {
+          log(`Dataset limit reached for ${author} (10,000), stopping fetch`, "warn");
+          break;
+        }
+
+        // Stop if no more datasets
+        if (datasets.length === 0) {
+          break;
         }
       }
 
-      // Safety limit to prevent infinite loops
-      if (allDatasets.length > 10000) {
-        log("Dataset limit reached (10,000), stopping fetch", "warn");
-        break;
-      }
-
-      // Stop if no more datasets
-      if (datasets.length === 0) {
-        break;
-      }
+      log(`Fetched ${authorDatasets.length} datasets from ${author}`);
+      allDatasets = allDatasets.concat(authorDatasets);
     }
 
     // Sort by lastModified descending (newest first)
@@ -119,7 +128,7 @@ class DatasetCache {
       return new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime();
     });
 
-    log(`Fetched ${allDatasets.length} datasets total`);
+    log(`Fetched ${allDatasets.length} datasets total from all organizations`);
     return allDatasets;
   }
 

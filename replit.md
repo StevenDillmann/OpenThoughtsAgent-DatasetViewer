@@ -2,7 +2,7 @@
 
 ## Overview
 
-A web-based data exploration tool for viewing and analyzing Parquet datasets from HuggingFace's mlfoundations-dev organization. The application provides an intuitive interface to browse datasets, explore their structure, and visualize both tabular data and sandbox task archives. Features include automatic detection of parquet format types, extraction of compressed task archives, and collapsible file viewers for exploring task contents.
+A web-based data exploration tool for viewing and analyzing Parquet datasets from HuggingFace organizations (mlfoundations-dev and DCAgent). The application provides an intuitive interface to browse datasets, explore their structure, and visualize both tabular data and sandbox task archives. Features include automatic detection of parquet format types, extraction of compressed task archives, collapsible file viewers for exploring task contents, and direct links to datasets on HuggingFace.
 
 ## User Preferences
 
@@ -111,9 +111,10 @@ Preferred communication style: Simple, everyday language.
 
 **HuggingFace API**:
 - Base URL: `https://huggingface.co/api`
-- Dataset listing endpoint with organization filter (`mlfoundations-dev`)
+- Dataset listing endpoint with organization filters (`mlfoundations-dev`, `DCAgent`)
 - Full dataset metadata retrieval
 - Parquet file URLs from dataset repositories
+- Multi-organization support: fetches datasets from multiple organizations
 
 ### Key Libraries
 
@@ -163,14 +164,23 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 4, 2025)
 
-### Dynamic Dataset Updates (Latest)
-- **Automatic refresh system**: Datasets now update automatically when new datasets are added to mlfoundations-dev
+### Multi-Organization Support (November 6, 2025)
+- **Multiple organizations**: Now fetches datasets from both `mlfoundations-dev` and `DCAgent` organizations
+- **Dataset counts**:
+  - mlfoundations-dev: 5,323 datasets
+  - DCAgent: 321 datasets
+  - Total: 5,644 datasets from both organizations
+- **Error handling**: If one organization fails, continues fetching from others
+- **Logging**: Per-organization and aggregate dataset counts in server logs
+
+### Dynamic Dataset Updates
+- **Automatic refresh system**: Datasets now update automatically when new datasets are added to tracked organizations
 - **Backend caching**: Implemented DatasetCache class (server/datasetCache.ts) with:
   - Full dataset fetch on startup using HuggingFace API Link header pagination
   - In-memory caching with 30-minute TTL
   - Automatic background refresh every 30 minutes
   - Race condition protection: waits for initialization before serving requests
-  - Currently caching 5,274 datasets
+  - Multi-organization support: fetches from all configured organizations
 - **API updates**: 
   - GET /api/datasets now serves from cache with metadata (age, count)
   - POST /api/datasets/refresh for manual cache refresh
@@ -189,7 +199,15 @@ Preferred communication style: Simple, everyday language.
 - Improved error handling and logging for parquet conversion pipeline
 
 ### Pagination and UI Updates
-- Implemented pagination showing 10 datasets per page (528 pages total)
+- Implemented pagination showing 10 datasets per page (565 pages total with both organizations)
 - Previous/Next navigation buttons with page indicator
 - Simplified dataset cards to show only dataset name
 - Pagination resets to page 1 when search query changes
+
+### HuggingFace Links
+- Added "View on HuggingFace" links on all pages:
+  - Dataset list: Icon button on each card
+  - Dataset details: Full button in header
+  - Parquet viewer: Full button in header
+- Links open in new tab with proper security (rel="noopener noreferrer")
+- Accessible with aria-labels for screen readers
