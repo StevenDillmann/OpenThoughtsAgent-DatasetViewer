@@ -10,11 +10,11 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ChevronDown, ChevronRight, FileText } from "lucide-react";
 import { useState } from "react";
 
@@ -30,6 +30,8 @@ interface DataTableProps {
 }
 
 export function DataTable({ columns = [], data = [], type = 'tabular', tasks = [] }: DataTableProps) {
+  const [selectedCell, setSelectedCell] = useState<{ value: string; column: string } | null>(null);
+
   const formatCellValue = (value: any): string => {
     if (value === null || value === undefined) return "-";
     if (typeof value === "object") return JSON.stringify(value);
@@ -56,7 +58,7 @@ export function DataTable({ columns = [], data = [], type = 'tabular', tasks = [
   }
 
   return (
-    <TooltipProvider>
+    <>
       <ScrollArea className="w-full border rounded-md">
         <Table>
           <TableHeader>
@@ -98,16 +100,13 @@ export function DataTable({ columns = [], data = [], type = 'tabular', tasks = [
                         data-testid={`cell-${rowIdx}-${column}`}
                       >
                         {isLongValue ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="truncate cursor-help">
-                                {cellValue}
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent className="max-w-md break-words">
-                              <p className="font-mono text-xs">{cellValue}</p>
-                            </TooltipContent>
-                          </Tooltip>
+                          <button
+                            className="truncate w-full text-left hover-elevate active-elevate-2 rounded px-1 -mx-1"
+                            onClick={() => setSelectedCell({ value: cellValue, column })}
+                            type="button"
+                          >
+                            {cellValue}
+                          </button>
                         ) : (
                           <div className="truncate">{cellValue}</div>
                         )}
@@ -121,7 +120,20 @@ export function DataTable({ columns = [], data = [], type = 'tabular', tasks = [
         </Table>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
-    </TooltipProvider>
+
+      <Dialog open={!!selectedCell} onOpenChange={(open) => !open && setSelectedCell(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-medium">{selectedCell?.column}</DialogTitle>
+          </DialogHeader>
+          <div className="mt-4">
+            <pre className="text-sm font-mono whitespace-pre-wrap break-words bg-muted p-4 rounded-md">
+              {selectedCell?.value}
+            </pre>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
