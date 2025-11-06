@@ -160,7 +160,7 @@ export default function Home() {
                     Explore Datasets
                   </h2>
                   <p className="text-muted-foreground" data-testid="text-page-description">
-                    Browse parquet datasets from the ML Foundations Development organization on HuggingFace
+                    Browse parquet datasets from ML Foundations Development and DC Agent organizations on HuggingFace
                   </p>
                 </div>
                 <Button
@@ -185,7 +185,7 @@ export default function Home() {
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search ML Foundations Development datasets..."
+                placeholder="Search datasets from ML Foundations and DC Agent..."
               />
             </div>
 

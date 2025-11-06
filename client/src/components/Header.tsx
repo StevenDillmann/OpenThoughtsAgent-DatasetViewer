@@ -12,11 +12,11 @@ export function Header() {
           <Database className="h-6 w-6" data-testid="icon-logo" />
           <div>
             <h1 className="text-lg font-semibold" data-testid="text-title">
-              Dataset Viewer
+              DC Agent Dataset Viewer
             </h1>
             <div className="flex items-center gap-2 flex-wrap">
               <p className="text-xs text-muted-foreground" data-testid="text-subtitle">
-                ML Foundations Development Datasets
+                ML Foundations & DC Agent Datasets
               </p>
               <div className="flex items-center gap-1.5">
                 <a
@@ -35,9 +35,20 @@ export function Header() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1"
-                  data-testid="link-huggingface"
+                  data-testid="link-huggingface-mlfoundations"
                 >
-                  HuggingFace
+                  ML Foundations
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+                <span className="text-xs text-muted-foreground">·</span>
+                <a
+                  href="https://huggingface.co/DCAgent"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1"
+                  data-testid="link-huggingface-dcagent"
+                >
+                  DC Agent
                   <ExternalLink className="h-3 w-3" />
                 </a>
               </div>
