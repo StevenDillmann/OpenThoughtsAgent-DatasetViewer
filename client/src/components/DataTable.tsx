@@ -9,6 +9,12 @@ import {
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ChevronDown, ChevronRight, FileText } from "lucide-react";
 import { useState } from "react";
 
@@ -50,50 +56,72 @@ export function DataTable({ columns = [], data = [], type = 'tabular', tasks = [
   }
 
   return (
-    <ScrollArea className="w-full border rounded-md">
-      <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            {columns.map((column, idx) => (
-              <TableHead
-                key={idx}
-                className="text-xs uppercase tracking-wide font-medium whitespace-nowrap"
-                data-testid={`header-${column}`}
-              >
-                {column}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {data.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={columns.length}
-                className="text-center text-muted-foreground py-8"
-              >
-                No data available
-              </TableCell>
+    <TooltipProvider>
+      <ScrollArea className="w-full border rounded-md">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              {columns.map((column, idx) => (
+                <TableHead
+                  key={idx}
+                  className="text-xs uppercase tracking-wide font-medium"
+                  style={{ maxWidth: '250px' }}
+                  data-testid={`header-${column}`}
+                >
+                  <div className="truncate">{column}</div>
+                </TableHead>
+              ))}
             </TableRow>
-          ) : (
-            data.map((row, rowIdx) => (
-              <TableRow key={rowIdx} data-testid={`row-${rowIdx}`}>
-                {columns.map((column, colIdx) => (
-                  <TableCell
-                    key={colIdx}
-                    className="font-mono text-sm whitespace-nowrap"
-                    data-testid={`cell-${rowIdx}-${column}`}
-                  >
-                    {formatCellValue(row[column])}
-                  </TableCell>
-                ))}
+          </TableHeader>
+          <TableBody>
+            {data.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="text-center text-muted-foreground py-8"
+                >
+                  No data available
+                </TableCell>
               </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+            ) : (
+              data.map((row, rowIdx) => (
+                <TableRow key={rowIdx} data-testid={`row-${rowIdx}`}>
+                  {columns.map((column, colIdx) => {
+                    const cellValue = formatCellValue(row[column]);
+                    const isLongValue = cellValue.length > 50;
+                    
+                    return (
+                      <TableCell
+                        key={colIdx}
+                        className="font-mono text-sm"
+                        style={{ maxWidth: '250px' }}
+                        data-testid={`cell-${rowIdx}-${column}`}
+                      >
+                        {isLongValue ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className="truncate cursor-help">
+                                {cellValue}
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-md break-words">
+                              <p className="font-mono text-xs">{cellValue}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <div className="truncate">{cellValue}</div>
+                        )}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
+    </TooltipProvider>
   );
 }
 
