@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ChevronDown, ChevronRight, FileText } from "lucide-react";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 
 interface DataTableProps {
   columns?: string[];
@@ -90,7 +90,6 @@ export function DataTable({ columns = [], data = [], type = 'tabular', tasks = [
                 <TableRow key={rowIdx} data-testid={`row-${rowIdx}`}>
                   {columns.map((column, colIdx) => {
                     const cellValue = formatCellValue(row[column]);
-                    const isLongValue = cellValue.length > 50;
                     
                     return (
                       <TableCell
@@ -99,17 +98,10 @@ export function DataTable({ columns = [], data = [], type = 'tabular', tasks = [
                         style={{ maxWidth: '250px' }}
                         data-testid={`cell-${rowIdx}-${column}`}
                       >
-                        {isLongValue ? (
-                          <button
-                            className="truncate w-full text-left hover-elevate active-elevate-2 rounded px-1 -mx-1"
-                            onClick={() => setSelectedCell({ value: cellValue, column })}
-                            type="button"
-                          >
-                            {cellValue}
-                          </button>
-                        ) : (
-                          <div className="truncate">{cellValue}</div>
-                        )}
+                        <TruncatedCell 
+                          value={cellValue} 
+                          onExpand={() => setSelectedCell({ value: cellValue, column })}
+                        />
                       </TableCell>
                     );
                   })}
@@ -134,6 +126,78 @@ export function DataTable({ columns = [], data = [], type = 'tabular', tasks = [
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function TruncatedCell({ value, onExpand }: { value: string; onExpand: () => void }) {
+  const [isTruncated, setIsTruncated] = useState(false);
+  const observerRef = useRef<ResizeObserver | null>(null);
+  const elementRef = useRef<HTMLSpanElement | null>(null);
+
+  // Callback ref that sets up observation whenever the element is mounted
+  const contentRef = (element: HTMLSpanElement | null) => {
+    // Cleanup previous observer
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+      observerRef.current = null;
+    }
+
+    elementRef.current = element;
+
+    if (!element) return;
+
+    const checkTruncation = () => {
+      const isOverflowing = element.scrollWidth > element.clientWidth;
+      setIsTruncated(isOverflowing);
+    };
+
+    // Initial check
+    checkTruncation();
+
+    // Set up new observer
+    observerRef.current = new ResizeObserver(checkTruncation);
+    observerRef.current.observe(element);
+  };
+
+  // Handle window resize separately to ensure proper cleanup
+  useEffect(() => {
+    const handleResize = () => {
+      const element = elementRef.current;
+      if (element) {
+        const isOverflowing = element.scrollWidth > element.clientWidth;
+        setIsTruncated(isOverflowing);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, []);
+
+  return (
+    <div className="w-full">
+      {isTruncated ? (
+        <button
+          className="w-full text-left hover-elevate active-elevate-2 rounded px-1 -mx-1"
+          onClick={onExpand}
+          type="button"
+          data-testid="button-expand-cell"
+        >
+          <span ref={contentRef} className="truncate block">
+            {value}
+          </span>
+        </button>
+      ) : (
+        <span ref={contentRef} className="truncate block">
+          {value}
+        </span>
+      )}
+    </div>
   );
 }
 
