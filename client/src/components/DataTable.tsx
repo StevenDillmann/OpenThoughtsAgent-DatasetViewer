@@ -122,12 +122,12 @@ export function DataTable({ columns = [], data = [], type = 'tabular', tasks = [
       </ScrollArea>
 
       <Dialog open={!!selectedCell} onOpenChange={(open) => !open && setSelectedCell(null)}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="text-sm font-medium">{selectedCell?.column}</DialogTitle>
           </DialogHeader>
-          <div className="mt-4">
-            <pre className="text-sm font-mono whitespace-pre-wrap break-words bg-muted p-4 rounded-md">
+          <div className="flex-1 overflow-y-auto -mx-6 px-6">
+            <pre className="text-sm font-mono whitespace-pre-wrap break-words w-full">
               {selectedCell?.value}
             </pre>
           </div>
