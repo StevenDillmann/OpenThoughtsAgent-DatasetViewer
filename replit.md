@@ -220,3 +220,26 @@ Preferred communication style: Simple, everyday language.
 - **Search placeholder**: "Search datasets from ML Foundations and DC Agent..."
 - **Page descriptions**: Updated to reference both organizations consistently
 - **Meta description**: Mentions both ML Foundations Development and DC Agent organizations
+
+### Dynamic Cell Truncation Detection (November 7, 2025)
+- **Intelligent overflow detection**: Replaced character-count heuristics with DOM-based measurement using ResizeObserver
+- **Implementation details**:
+  - TruncatedCell component uses callback ref pattern to maintain stable element observation across DOM changes
+  - ResizeObserver monitors actual scrollWidth vs clientWidth to detect visual truncation
+  - Window resize listener ensures responsive truncation detection
+  - Works with all content types: ASCII, CJK characters, wide glyphs, and formatted data
+- **Dynamic responsiveness**:
+  - Detects truncation changes from sidebar toggles
+  - Responds to viewport resizes and responsive breakpoints
+  - Accounts for font loading completion
+  - Updates clickability state automatically when layout changes
+- **User experience**:
+  - Only visually truncated cells become clickable
+  - No false positives (non-truncated cells remain non-interactive)
+  - No false negatives (all truncated cells accessible)
+  - Clickable cells show hover/active elevation for visual feedback
+- **Technical approach**:
+  - Callback ref re-attaches observer when element re-mounts (e.g., transitioning from div to button)
+  - Separate useEffect manages window resize listener with proper cleanup
+  - Dual ref system: observerRef tracks ResizeObserver instance, elementRef tracks current element
+  - Prevents memory leaks through proper cleanup in both callback ref and useEffect
